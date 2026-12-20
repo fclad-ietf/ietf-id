@@ -35,6 +35,8 @@ DIFFFILE= $(DISTDIR)/$(DIFFNAME).html
 
 .PHONY: all xml txt html diff idnits tag bump git-isclean git-ismaster clean cleanall
 
+.DELETE_ON_ERROR:
+
 all: txt
 
 $(DISTDIR):
@@ -57,7 +59,7 @@ $(PREVFILE): | $(PREVDIR)
 ifeq ($(PREVNAME),)
 	$(error Cannot find previous version)
 endif
-	@$(CURL) https://www.ietf.org/archive/id/$(PREVNAME).txt --output $@
+	@$(CURL) -fsSL https://www.ietf.org/archive/id/$(PREVNAME).txt --output $@
 
 $(DIFFFILE): $(PREVFILE) $(TXTFILE)
 	@$(IDDIFF) $^ > $@
@@ -99,16 +101,10 @@ bump: git-ismaster git-isclean
 	@echo
 
 git-isclean:
-	$(eval GITSTATUS := $(shell $(GIT) status --porcelain --untracked-files=no))
-ifneq ($(GITSTATUS),)
-	$(error Working directory is dirty)
-endif
+	@test -z "$$($(GIT) status --porcelain --untracked-files=no)" || { echo "Working directory is dirty" >&2; exit 1; }
 
 git-ismaster:
-	$(eval GITBRANCH := $(shell $(GIT) rev-parse --abbrev-ref HEAD))
-ifneq ($(GITBRANCH),master)
-	$(error Not on master branch)
-endif
+	@test "$$($(GIT) rev-parse --abbrev-ref HEAD)" = master || { echo "Not on master branch" >&2; exit 1; }
 
 clean:
 	@$(RM) $(DISTDIR)/*.txt $(DISTDIR)/*.html $(DISTDIR)/*.xml
