@@ -17,16 +17,16 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/fclad-ietf/ietf-id-devcontainer:latest
+      options: --user root
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build in devcontainer
-        uses: devcontainers/ci@v0.3
-        with:
-          push: never
-          runCmd: make txt html
+      - name: Build draft
+        run: make txt html
 
       - name: Save generated draft
         uses: actions/upload-artifact@v4
@@ -34,3 +34,6 @@ jobs:
           path: |
             dist/draft-*.html
             dist/draft-*.txt
+
+      - name: Run idnits
+        run: make idnits
