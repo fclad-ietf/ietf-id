@@ -6,11 +6,13 @@ MKDIR   = mkdir -p
 CURL    = curl
 GIT     = git
 RM      = rm -f
+CP      = cp
 
 SRCFILE = draft.md
 
 DISTDIR = dist
 PREVDIR = $(DISTDIR)/previous_version
+SNAPDIR = $(DISTDIR)/snapshots
 
 DOCNAME = $(shell grep "^docname:" $(SRCFILE) | sed 's/docname:[[:space:]]\([a-z0-9-]\{1,\}\).*/\1/')
 REPLACES ?=
@@ -27,13 +29,32 @@ else ifneq ($(VERNUM), 00)
 	DIFFNAME= $(DOCNAME)-from-$(PREVNUM)
 endif
 
+LASTSNAPFILE := $(shell ls -1 $(SNAPDIR)/$(DOCNAME)-rev*.txt 2>/dev/null | tail -n 1)
+ifeq ($(LASTSNAPFILE),)
+	SNAPNAME = $(DOCNAME)-rev1a
+else
+	LASTSNAPNUM = $(shell echo $(LASTSNAPFILE) | sed 's/.*-rev\([0-9]\{1,\}\)[a-z]\{0,1\}.txt/\1/')
+	LASTSNAPLTR = $(shell echo $(LASTSNAPFILE) | sed 's/.*-rev[0-9]\{1,\}\([a-z]\{0,1\}\).txt/\1/')
+	ifeq ($(LASTSNAPLTR),z)
+		SNAPNUM = $(shell v=$(LASTSNAPNUM); echo "$$(($$v+1))")
+		SNAPLTR = a
+	else
+		SNAPNUM = $(LASTSNAPNUM)
+		SNAPLTR = $(shell echo $(LASTSNAPLTR) | tr "a-y" "b-z")
+	endif
+	SNAPNAME = $(DOCNAME)-rev$(SNAPNUM)$(SNAPLTR)
+	SNAPDIFFNAME = $(SNAPNAME)-from-$(LASTSNAPNUM)$(LASTSNAPLTR)
+endif
+
 XMLFILE = $(DISTDIR)/$(DOCNAME).xml
 TXTFILE = $(DISTDIR)/$(DOCNAME).txt
 HTMLFILE= $(DISTDIR)/$(DOCNAME).html
 PREVFILE= $(PREVDIR)/$(PREVNAME).txt
 DIFFFILE= $(DISTDIR)/$(DIFFNAME).html
+SNAPFILE= $(SNAPDIR)/$(SNAPNAME).txt
+SNAPDIFFFILE= $(SNAPDIR)/$(SNAPDIFFNAME).html
 
-.PHONY: all xml txt html diff idnits tag bump git-isclean git-ismaster clean cleanall
+.PHONY: all xml txt html diff idnits snapshot tag bump git-isclean git-ismaster clean cleanall
 
 .DELETE_ON_ERROR:
 
@@ -43,6 +64,9 @@ $(DISTDIR):
 	@$(MKDIR) $@
 
 $(PREVDIR):
+	@$(MKDIR) $@
+
+$(SNAPDIR):
 	@$(MKDIR) $@
 
 $(XMLFILE): $(SRCFILE) | $(DISTDIR)
@@ -65,6 +89,10 @@ $(DIFFFILE): $(PREVFILE) $(TXTFILE)
 	@$(IDDIFF) $^ > $@
 	@echo " Created diff file $@"
 
+$(SNAPFILE): $(TXTFILE) | $(SNAPDIR)
+	@$(CP) $< $@
+	@echo "Created snapshot file $@."
+
 xml: $(XMLFILE)
 
 txt: $(TXTFILE)
@@ -75,6 +103,14 @@ diff: $(DIFFFILE)
 
 idnits: $(XMLFILE)
 	@$(IDNITS) $<
+
+snapshot: $(SNAPFILE)
+ifeq ($(LASTSNAPFILE),)
+	@echo "Skipped creating diff: no previous snapshot found."
+else
+	@$(IDDIFF) $(LASTSNAPFILE) $(SNAPFILE) > $(SNAPDIFFFILE)
+	@echo "Created snapshot diff file $(SNAPDIFFFILE)."
+endif
 
 tag: git-ismaster git-isclean
 	@$(GIT) tag -a $(DOCNAME) -m "Submitted document $(DOCNAME)"
