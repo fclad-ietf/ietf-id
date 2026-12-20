@@ -111,4 +111,4 @@ clean:
 
 cleanall: clean
 	@$(RM) $(PREVFILE)
-	@rmdir $(PREVDIR) $(DISTDIR)
+	@rmdir $(PREVDIR) $(DISTDIR) 2>/dev/null || true
