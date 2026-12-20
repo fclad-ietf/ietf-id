@@ -35,6 +35,8 @@ DIFFFILE= $(DISTDIR)/$(DIFFNAME).html
 
 .PHONY: all xml txt html diff idnits tag bump git-isclean git-ismaster clean cleanall
 
+.DELETE_ON_ERROR:
+
 all: txt
 
 $(DISTDIR):
