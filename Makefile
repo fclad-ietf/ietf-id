@@ -43,7 +43,7 @@ $(DISTDIR):
 $(PREVDIR):
 	@$(MKDIR) $@
 
-$(XMLFILE): $(SRCFILE) $(DISTDIR)
+$(XMLFILE): $(SRCFILE) | $(DISTDIR)
 	@$(KDRFC) $< > $@
 	@echo "Remember to run \"make tag\" after submitting this I-D to the datatracker."
 
@@ -53,7 +53,7 @@ $(TXTFILE): $(XMLFILE)
 $(HTMLFILE): $(XMLFILE)
 	@$(XML2RFC) --html $<
 
-$(PREVFILE): $(PREVDIR)
+$(PREVFILE): | $(PREVDIR)
 ifeq ($(PREVNAME),)
 	$(error Cannot find previous version)
 endif
