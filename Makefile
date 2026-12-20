@@ -35,6 +35,8 @@ DIFFFILE= $(DISTDIR)/$(DIFFNAME).html
 
 .PHONY: all xml txt html diff idnits tag bump git-isclean git-ismaster clean cleanall
 
+.DELETE_ON_ERROR:
+
 all: txt
 
 $(DISTDIR):
@@ -57,7 +59,7 @@ $(PREVFILE): $(PREVDIR)
 ifeq ($(PREVNAME),)
 	$(error Cannot find previous version)
 endif
-	@$(CURL) https://www.ietf.org/archive/id/$(PREVNAME).txt --output $@
+	@$(CURL) -fsSL https://www.ietf.org/archive/id/$(PREVNAME).txt --output $@
 
 $(DIFFFILE): $(PREVFILE) $(TXTFILE)
 	@$(IDDIFF) $^ > $@
